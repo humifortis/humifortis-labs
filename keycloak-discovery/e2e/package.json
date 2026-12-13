@@ -1,0 +1,12 @@
+{
+  "name": "humifortis-keycloak-discovery-e2e",
+  "private": true,
+  "description": "Runs the Keycloak discovery lab as a tester would, in a browser",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.8"
+  }
+}

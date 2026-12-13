@@ -1,5 +1,7 @@
 # Discover identities in Keycloak with Humifortis: a reproducible lab
 
+[![Keycloak discovery lab](https://github.com/humifortis/humifortis-labs/actions/workflows/keycloak-discovery.yml/badge.svg)](https://github.com/humifortis/humifortis-labs/actions/workflows/keycloak-discovery.yml)
+
 This lab runs Humifortis and a Keycloak on your machine, connects them with the Humifortis connector, and shows which
 identities of a Keycloak realm hold privileged access, and who is accountable for them.
 
@@ -185,6 +187,19 @@ docker compose down -v     # also deletes the volumes: Humifortis' database, Red
 | `export-now` answers 401 | the Keycloak admin password in `.env` changed after the first start | `docker compose logs keycloak` | `docker compose down -v` and start again |
 | `export-now` answers 409 | the export is off, or one is already running | the answer's `error` | wait a minute and try again |
 | Inventory empty | the export has not run yet, or the key was not set | `docker compose logs keycloak` (inventory lines) | run `export-now` |
+
+## Automated check
+
+`e2e/` runs steps 3 to 6 in a browser with Playwright, against a lab started as in step 2. GitHub Actions runs it on every
+change and every Monday (`.github/workflows/keycloak-discovery.yml`), so the published images and connector are checked
+together. To run it yourself (Node.js 22):
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+npx playwright test
+```
 
 ## Limitations
 
