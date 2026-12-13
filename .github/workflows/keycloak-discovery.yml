@@ -3,14 +3,8 @@ name: Keycloak discovery lab
 # Runs the lab as a tester would, on a clean runner: published images, the published connector, the guide's scripts, then
 # the guide's steps in a browser (keycloak-discovery/e2e).
 
+# Started by hand only: Actions, Keycloak discovery lab, Run workflow.
 on:
-  push:
-    branches: [main]
-    paths: ["keycloak-discovery/**", ".github/workflows/keycloak-discovery.yml"]
-  pull_request:
-    paths: ["keycloak-discovery/**", ".github/workflows/keycloak-discovery.yml"]
-  schedule:
-    - cron: "17 6 * * 1" # every Monday: the published artifacts still work together
   workflow_dispatch:
 
 permissions:

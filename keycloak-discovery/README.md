@@ -190,9 +190,9 @@ docker compose down -v     # also deletes the volumes: Humifortis' database, Red
 
 ## Automated check
 
-`e2e/` runs steps 3 to 6 in a browser with Playwright, against a lab started as in step 2. GitHub Actions runs it on every
-change and every Monday (`.github/workflows/keycloak-discovery.yml`), so the published images and connector are checked
-together. To run it yourself (Node.js 22):
+`e2e/` runs steps 3 to 6 in a browser with Playwright, against a lab started as in step 2. The repository's GitHub Actions
+workflow (`.github/workflows/keycloak-discovery.yml`) runs it on a clean runner when started by hand, to check the
+published images and connector together. To run it yourself (Node.js 22):
 
 ```bash
 cd e2e
