@@ -1,6 +1,6 @@
 # Humifortis Keycloak discovery lab: Humifortis and a Keycloak with the connector, on one machine.
 #
-#   postgres  Humifortis' database (its schema is created at the first start)
+#   postgres  Humifortis' database (official Postgres image; Humifortis creates its schema when it starts)
 #   redis     Humifortis' cache
 #   core      Humifortis: API and console, http://localhost:8080
 #   mailpit   catches the lab's e-mail (the registration link), http://localhost:8025
@@ -12,7 +12,7 @@ name: humifortis-keycloak-lab
 
 services:
   postgres:
-    image: ghcr.io/humifortis/humifortis-labs/humifortis-db:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
+    image: postgres:17.7-alpine
     environment:
       POSTGRES_USER: humifortis
       POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD in .env}

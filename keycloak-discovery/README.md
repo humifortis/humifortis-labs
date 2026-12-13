@@ -52,7 +52,7 @@ Git is optional: you can download the lab as a ZIP instead. Windows (PowerShell)
 | Component | Version |
 |---|---|
 | Lab | 1.0.0 |
-| Humifortis (`humifortis-labs/humifortis-server`, `humifortis-labs/humifortis-db`) | see `HUMIFORTIS_VERSION` in `.env.example` |
+| Humifortis (`humifortis-labs/humifortis-server`) | see `HUMIFORTIS_VERSION` in `.env.example` |
 | Humifortis Keycloak connector | see `connector/checksums.txt` |
 | Keycloak | 26.8.1 |
 
