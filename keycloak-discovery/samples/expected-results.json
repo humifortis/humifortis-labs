@@ -1,0 +1,21 @@
+{
+  "lab_version": "1.0.0",
+  "realm": "lab-corp",
+  "status": "the identities of the lab realm and what the Humifortis console shows for them",
+  "dataset": {
+    "people": [
+      { "username": "alice.martin",   "privileged": false, "why": "staff group only" },
+      { "username": "bob.chen",       "privileged": false, "why": "staff group only" },
+      { "username": "carol.diaz",     "privileged": false, "why": "staff group only" },
+      { "username": "dave.admin",     "privileged": true,  "why": "role realm-management:realm-admin" },
+      { "username": "erin.helpdesk",  "privileged": true,  "why": "role realm-management:manage-users" },
+      { "username": "frank.platform", "privileged": true,  "why": "group /platform-admins, declared privileged by the realm attribute hf.privileged.groups" }
+    ],
+    "service_accounts": [
+      { "client_id": "billing-sync",     "privileged": false, "owner": "finance-platform-team" },
+      { "client_id": "user-provisioner", "privileged": true,  "owner": null, "why": "role realm-management:manage-users, no humifortis.owner attribute" }
+    ],
+    "totals": { "people": 6, "privileged_people": 3, "service_accounts": 2, "privileged_service_accounts": 1, "privileged_without_owner": 1 }
+  },
+  "console_observed": null
+}

@@ -1,0 +1,114 @@
+{
+  "realm": "lab-corp",
+  "displayName": "Lab Corp (synthetic test data)",
+  "enabled": true,
+  "attributes": {
+    "hf.privileged.groups": "platform-admins"
+  },
+  "groups": [
+    { "name": "platform-admins", "path": "/platform-admins" },
+    { "name": "staff", "path": "/staff" }
+  ],
+  "clients": [
+    {
+      "clientId": "lab-portal",
+      "name": "Lab portal (synthetic)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:8088/*"],
+      "webOrigins": ["+"]
+    },
+    {
+      "clientId": "billing-sync",
+      "name": "Billing sync (synthetic service account)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "lab-only-billing-sync-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "humifortis.owner": "finance-platform-team" }
+    },
+    {
+      "clientId": "user-provisioner",
+      "name": "User provisioner (synthetic service account)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "lab-only-user-provisioner-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "alice.martin",
+      "email": "alice.martin@lab.example",
+      "firstName": "Alice",
+      "lastName": "Martin",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/staff"],
+      "credentials": [{ "type": "password", "value": "Lab-only-Passw0rd!", "temporary": false }]
+    },
+    {
+      "username": "bob.chen",
+      "email": "bob.chen@lab.example",
+      "firstName": "Bob",
+      "lastName": "Chen",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/staff"]
+    },
+    {
+      "username": "carol.diaz",
+      "email": "carol.diaz@lab.example",
+      "firstName": "Carol",
+      "lastName": "Diaz",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/staff"]
+    },
+    {
+      "username": "dave.admin",
+      "email": "dave.admin@lab.example",
+      "firstName": "Dave",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "clientRoles": { "realm-management": ["realm-admin"] }
+    },
+    {
+      "username": "erin.helpdesk",
+      "email": "erin.helpdesk@lab.example",
+      "firstName": "Erin",
+      "lastName": "Helpdesk",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/staff"],
+      "clientRoles": { "realm-management": ["manage-users"] }
+    },
+    {
+      "username": "frank.platform",
+      "email": "frank.platform@lab.example",
+      "firstName": "Frank",
+      "lastName": "Platform",
+      "enabled": true,
+      "emailVerified": true,
+      "groups": ["/platform-admins"]
+    },
+    {
+      "username": "service-account-billing-sync",
+      "enabled": true,
+      "serviceAccountClientId": "billing-sync"
+    },
+    {
+      "username": "service-account-user-provisioner",
+      "enabled": true,
+      "serviceAccountClientId": "user-provisioner",
+      "clientRoles": { "realm-management": ["manage-users"] }
+    }
+  ]
+}

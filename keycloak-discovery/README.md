@@ -1,0 +1,193 @@
+# Discover identities in Keycloak with Humifortis: a reproducible lab
+
+This lab runs Humifortis and a Keycloak on your machine, connects them with the Humifortis connector, and shows which
+identities of a Keycloak realm hold privileged access, and who is accountable for them.
+
+Everything runs in Docker. You do not build anything: every image and the connector are published releases.
+
+**What the lab shows**: the connector reads a realm (its people, service accounts, roles and groups) and sends it to
+Humifortis, which lists every identity and marks the privileged ones with the role or group that makes them privileged.
+
+**What it does not claim**: it is one synthetic realm on one machine. It does not show enterprise-wide coverage, production
+sizing, or identity lifecycle management. Humifortis does not replace Keycloak; it reads it.
+
+> All users, e-mail addresses, clients and passwords in this lab are synthetic and lab-only. Never reuse them.
+
+## Architecture
+
+```
+ your browser
+   ├─▶ http://localhost:8080   Humifortis console
+   ├─▶ http://localhost:8088   Keycloak admin console
+   └─▶ http://localhost:8025   Mailpit (the lab's e-mail)
+
+ Docker network of the lab
+   keycloak 26.8.1, realm lab-corp
+     └─ Humifortis connector ──(API key, HTTP inside the lab)──▶ core: Humifortis API + console
+                                                                   ├─▶ postgres
+                                                                   ├─▶ redis
+                                                                   └─▶ mailpit (registration e-mail)
+```
+
+- The connector calls Humifortis; Humifortis never calls Keycloak. Keycloak needs no inbound route.
+- The connector authenticates with an API key you create in the Humifortis console.
+- The export sends roles, groups, applications and users (by pages of 500): no names beyond usernames, no free
+  attributes, no credential values (only the type of each credential), no sessions.
+
+## Prerequisites
+
+| Required | Version |
+|---|---|
+| Docker Desktop or Docker Engine | 24 or later |
+| Docker Compose | v2 |
+| A web browser | a current Chrome, Edge, Firefox or Safari |
+| Internet access | to pull the images and download the connector |
+| Free ports on 127.0.0.1 | 8080, 8088, 8025 |
+| Memory available to Docker | 4 GB |
+
+Git is optional: you can download the lab as a ZIP instead. Windows (PowerShell), macOS and Linux are supported.
+
+| Component | Version |
+|---|---|
+| Lab | 1.0.0 |
+| Humifortis (`humifortis-core`, `humifortis-db`) | see `HUMIFORTIS_VERSION` in `.env.example` |
+| Humifortis Keycloak connector | see `connector/checksums.txt` |
+| Keycloak | 26.8.1 |
+
+## Step 0: Get the lab
+
+With Git:
+
+```bash
+git clone --branch keycloak-discovery/v1.0.0 https://github.com/humifortis/humifortis-labs.git
+cd humifortis-labs/keycloak-discovery
+```
+
+Or download `keycloak-discovery-1.0.0.zip` from the
+[`keycloak-discovery/v1.0.0` release](https://github.com/humifortis/humifortis-labs/releases/tag/keycloak-discovery%2Fv1.0.0),
+unzip it and open a terminal in the `keycloak-discovery` folder.
+
+## Step 1: Create your settings and get the connector
+
+macOS / Linux:
+
+```bash
+./scripts/init-env.sh
+./scripts/get-connector.sh
+```
+
+Windows (PowerShell):
+
+```powershell
+.\scripts\init-env.ps1
+.\scripts\get-connector.ps1
+```
+
+`init-env` writes `.env` with random lab-only passwords. `get-connector` downloads the connector release and checks its
+SHA-256; it stops with an error if the checksum does not match.
+
+## Step 2: Start the lab
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+The first start takes a few minutes. Every service should show `healthy`. Then check that each part answers:
+
+```bash
+./scripts/verify-lab.sh          # Windows: .\scripts\verify-lab.ps1
+```
+
+The connector line reports `FAIL` until step 4: it has no API key yet. To follow a service's log:
+`docker compose logs -f core` (or `keycloak`).
+
+## Step 3: Create your Humifortis organisation
+
+1. Open http://localhost:8080 and choose **Register**.
+2. Under **Create your organisation**, enter any e-mail address (Mailpit catches every e-mail of the lab), an
+   organisation name and a password, then **Create account**.
+3. Open Mailpit at http://localhost:8025, open the e-mail and its link. Your organisation and its first administrator are
+   created, and you are signed in.
+
+## Step 4: Connect Keycloak
+
+1. In the Humifortis console, open **Getting started**, then **Install the Keycloak connector**, and choose
+   **Create the key and show me the settings**.
+2. Copy the key (it is shown once) and put it in `.env`:
+
+   ```
+   HUMIFORTIS_API_KEY=<the key>
+   ```
+
+   The other settings the console shows are already in `docker-compose.yml`.
+3. Restart Keycloak with the key:
+
+   ```bash
+   docker compose up -d keycloak
+   ```
+
+4. Run `./scripts/verify-lab.sh` again: every line is `OK`. In Getting started, **Install the Keycloak connector** turns
+   done by itself when the connector first reports.
+
+The connector sets up the realm `lab-corp` itself (`HUMIFORTIS_BIND_FLOW=true`): it copies the realm's browser flow into
+`humifortis-browser`, adds the Humifortis step and binds the copy. The original flow is kept.
+
+## Step 5: Discover the identities
+
+The connector sends the realm's inventory one minute after Keycloak starts. To send it now:
+
+```bash
+./scripts/export-now.sh          # Windows: .\scripts\export-now.ps1
+```
+
+The answer is `HTTP 202` with `"started": true`: the export runs in the background and takes a few seconds for this realm.
+
+## Step 6: Inspect the results
+
+In the Humifortis console, open **Identity inventory**, then **Know your identities** and its **Privileged identities**
+tab.
+
+The lab realm holds a known dataset (`samples/expected-results.json`):
+
+| Identity | Kind | Privileged | Why |
+|---|---|---|---|
+| alice.martin, bob.chen, carol.diaz | person | no | `staff` group only |
+| dave.admin | person | yes | role `realm-management:realm-admin` |
+| erin.helpdesk | person | yes | role `realm-management:manage-users` |
+| frank.platform | person | yes | group `/platform-admins`, which the realm declares privileged (`hf.privileged.groups`) |
+| billing-sync | service account | no | owner `finance-platform-team` |
+| user-provisioner | service account | yes | role `realm-management:manage-users`, no owner declared |
+
+Totals: 6 people (3 privileged), 2 service accounts (1 privileged, with no owner).
+
+## Step 7: Clean up
+
+```bash
+docker compose down        # stops and removes the containers; the data stays in Docker volumes
+docker compose down -v     # also deletes the volumes: Humifortis' database, Redis and the connector's key
+```
+
+`docker compose down -v` returns the lab to its first state; the next start begins again at step 3.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Check | Fix |
+|---|---|---|---|
+| `docker compose pull` fails | no internet, or a proxy | `docker pull redis:7.4-alpine` | fix the network or Docker's proxy settings |
+| `port is already allocated` | 8080, 8088 or 8025 in use | `docker compose ps`, then the other program | stop the other program |
+| `core` stays `starting` | the database is not ready yet, or too little memory | `docker compose logs core` | wait; give Docker 4 GB |
+| `keycloak` stays `starting` | first start of Keycloak, or too little memory | `docker compose logs keycloak` | wait up to three minutes; give Docker 4 GB |
+| `get-connector` reports a checksum mismatch | an incomplete or altered download | run it again | never use a jar whose checksum differs |
+| No e-mail in Mailpit | the address was mistyped, or `core` cannot reach Mailpit | `docker compose logs core` | register again |
+| Connector `FAIL` after step 4 | the key is missing or mistyped in `.env`, or Keycloak was not restarted | `docker compose logs keycloak` (lines with `[Humifortis]`) | fix `.env`, then `docker compose up -d keycloak` |
+| `export-now` answers 401 | the Keycloak admin password in `.env` changed after the first start | `docker compose logs keycloak` | `docker compose down -v` and start again |
+| `export-now` answers 409 | the export is off, or one is already running | the answer's `error` | wait a minute and try again |
+| Inventory empty | the export has not run yet, or the key was not set | `docker compose logs keycloak` (inventory lines) | run `export-now` |
+
+## Limitations
+
+- One realm with synthetic data on one machine; plain HTTP inside the Docker network only.
+- The lab runs Humifortis in development settings: never expose its ports beyond `127.0.0.1`.
+- Sign-in decisions and responses are not part of this lab; see the Keycloak adapter guide on humifortis.com.

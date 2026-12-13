@@ -1,0 +1,2 @@
+# The connector release this lab is pinned to: its download address, then its SHA-256 and file name.
+# url: https://github.com/humifortis/humifortis-keycloak-connector/releases/download/v1.1.0/humifortis-keycloak-connector.jar
