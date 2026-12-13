@@ -18,7 +18,8 @@ Every lab is versioned on its own: its releases are tagged `<lab>/v<version>`, f
 ## About Humifortis
 
 Humifortis is identity security for human, machine and AI identities: it shows who holds access across your identity
-systems, and decides at sign-in. See [humifortis.com](https://humifortis.com).
+systems, and assures each session continuously, from sign-in to sign-out: when the risk changes, it can ask for a step-up
+or end the session. See [humifortis.com](https://humifortis.com).
 
 All data in these labs is synthetic. The lab credentials are for the lab only: never reuse them.
 
