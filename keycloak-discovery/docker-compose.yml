@@ -12,7 +12,7 @@ name: humifortis-keycloak-lab
 
 services:
   postgres:
-    image: ghcr.io/humifortis/humifortis-db:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
+    image: ghcr.io/humifortis/humifortis-labs/humifortis-db:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
     environment:
       POSTGRES_USER: humifortis
       POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?set LAB_DB_PASSWORD in .env}
@@ -48,7 +48,7 @@ services:
       retries: 20
 
   core:
-    image: ghcr.io/humifortis/humifortis-core:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
+    image: ghcr.io/humifortis/humifortis-labs/humifortis-server:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
     environment:
       PORT: "8080"
       ENV: development
