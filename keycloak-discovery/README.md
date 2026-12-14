@@ -63,7 +63,11 @@ With Git:
 ```bash
 git clone --branch keycloak-discovery/v1.0.0 https://github.com/humifortis/humifortis-labs.git
 cd humifortis-labs/keycloak-discovery
+ls -A
 ```
+
+The folder holds `docker-compose.yml`, the realm Keycloak imports (`keycloak/`), the scripts, the connector's checksum
+(`connector/checksums.txt`), the expected results (`samples/`) and the automated check (`e2e/`).
 
 Or download `keycloak-discovery-1.0.0.zip` from the
 [`keycloak-discovery/v1.0.0` release](https://github.com/humifortis/humifortis-labs/releases/tag/keycloak-discovery%2Fv1.0.0),
@@ -93,7 +97,7 @@ SHA-256: it prints `OK` with the SHA-256, or `FAIL` and deletes the jar if the S
 ```bash
 docker compose pull
 docker compose up -d
-docker compose ps
+docker compose ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}"
 ```
 
 The first start takes a few minutes. Every service should show `healthy`. Then check that each part answers:
@@ -142,7 +146,8 @@ The realm attribute `hf.privileged.groups` declares `platform-admins` a privileg
    HUMIFORTIS_API_KEY=<the key>
    ```
 
-   The other settings the console shows are already in `docker-compose.yml`.
+   Check it with `grep HUMIFORTIS_API_KEY .env` (Windows: `Select-String HUMIFORTIS_API_KEY .env`). The other settings
+   the console shows are already in `docker-compose.yml`.
 3. Restart Keycloak with the key:
 
    ```bash
