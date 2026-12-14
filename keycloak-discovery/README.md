@@ -105,6 +105,26 @@ The first start takes a few minutes. Every service should show `healthy`. Then c
 The connector line reports `FAIL` until step 4: it has no API key yet. To follow a service's log:
 `docker compose logs -f core` (or `keycloak`).
 
+### Look at the realm in Keycloak
+
+Keycloak imported the realm `lab-corp` from `keycloak/realm-lab-corp.json` at its first start. To see it, open
+http://localhost:8088/admin/ and sign in as `admin` with the password `LAB_KEYCLOAK_ADMIN_PASSWORD` of `.env`. The console opens
+the realm `master`: choose **Manage realms**, then `lab-corp`. In the realm `lab-corp`:
+
+- **Users**: six people (alice.martin, bob.chen, carol.diaz, dave.admin, erin.helpdesk, frank.platform).
+- **Groups**: `staff` and `platform-admins`.
+- **Clients**: `billing-sync` and `user-provisioner`, two service accounts; `lab-portal`, a public client. The
+  **Service account roles** tab of `user-provisioner` shows `realm-management` `manage-users`.
+
+Two lines of the realm file are read by Humifortis:
+
+```bash
+grep -nE "hf.privileged|humifortis.owner" keycloak/realm-lab-corp.json
+```
+
+The realm attribute `hf.privileged.groups` declares `platform-admins` a privileged group, and the client attribute
+`humifortis.owner` names the owner of `billing-sync`. You change nothing in Keycloak: the connector sets up what it needs.
+
 ## Step 3: Create your Humifortis organisation
 
 1. Open http://localhost:8080 and choose **Create account**.
