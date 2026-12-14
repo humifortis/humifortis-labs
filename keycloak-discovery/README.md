@@ -111,12 +111,11 @@ The connector line reports `FAIL` until step 4: it has no API key yet. To follow
 2. Under **Create your organisation**, enter any e-mail address (Mailpit catches every e-mail of the lab), an
    organisation name and a password, then **Create account**. The console answers **Check your inbox**.
 3. Open Mailpit at http://localhost:8025, open the e-mail and its link, then choose **Create the organisation**. Your
-   organisation and its first administrator are created, and you are signed in.
+   organisation and its first administrator are created, you are signed in, and the console opens **Getting started**.
 
 ## Step 4: Connect Keycloak
 
-1. In the Humifortis console, open **Getting started**, then **Install the Keycloak connector**, and choose
-   **Create the key and show me the settings**.
+1. In **Getting started**, under **Install the Keycloak connector**, choose **Create the key and show me the settings**.
 2. Copy the key (it is shown once) and put it in `.env`:
 
    ```
@@ -156,15 +155,15 @@ has its own ID, printed on every page.
 
 The lab realm holds a known dataset (`samples/expected-results.json`):
 
-| Identity | Kind | Privileged | Why |
-|---|---|---|---|
-| alice.martin, bob.chen, carol.diaz | person | no | `staff` group only |
-| dave.admin | person | yes | role `realm-management:realm-admin` |
-| erin.helpdesk | person | yes | role `realm-management:manage-users` |
-| frank.platform | person | yes | group `/platform-admins`, which the realm declares privileged (`hf.privileged.groups`) |
-| billing-sync | service account | no | owner `finance-platform-team` |
-| user-provisioner | service account | yes | role `realm-management:manage-users`, no owner declared |
-| admin (master realm) | person | yes | realm role `admin` of the master realm: the Keycloak administrator made at the first start |
+| Identity | Kind | Privileged | Why privileged, as the console shows it | Why, in the realm |
+|---|---|---|---|---|
+| alice.martin, bob.chen, carol.diaz | person | no | | `staff` group only |
+| dave.admin | person | yes | `realm-management:impersonation (role)` | role `realm-management:realm-admin`, which contains `impersonation`: the console names the first privileged role a person holds, in alphabetical order |
+| erin.helpdesk | person | yes | `realm-management:manage-users (role)` | role `realm-management:manage-users` |
+| frank.platform | person | yes | `/platform-admins (group)` | group `/platform-admins`, which the realm declares privileged (`hf.privileged.groups`) |
+| billing-sync | service account | no | | owner `finance-platform-team` (client attribute `humifortis.owner`) |
+| user-provisioner | service account | yes | `realm-management:manage-users (role)` | role `realm-management:manage-users`, no owner declared |
+| admin (master realm) | person | yes | `admin (role)` | realm role `admin` of the master realm: the Keycloak administrator made at the first start |
 
 Totals for `lab-corp`: 6 people (3 privileged), 2 service accounts (1 privileged, with no owner).
 

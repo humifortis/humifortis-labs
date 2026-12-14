@@ -22,17 +22,20 @@
       {
         "username": "dave.admin",
         "privileged": true,
-        "why": "role realm-management:realm-admin"
+        "why": "role realm-management:realm-admin; the console names the first privileged role it contains, in alphabetical order: realm-management:impersonation",
+        "console_reason": "role:realm-management:impersonation"
       },
       {
         "username": "erin.helpdesk",
         "privileged": true,
-        "why": "role realm-management:manage-users"
+        "why": "role realm-management:manage-users",
+        "console_reason": "role:realm-management:manage-users"
       },
       {
         "username": "frank.platform",
         "privileged": true,
-        "why": "group /platform-admins, declared privileged by the realm attribute hf.privileged.groups"
+        "why": "group /platform-admins, declared privileged by the realm attribute hf.privileged.groups",
+        "console_reason": "group:/platform-admins"
       }
     ],
     "service_accounts": [
@@ -45,7 +48,8 @@
         "client_id": "user-provisioner",
         "privileged": true,
         "owner": null,
-        "why": "role realm-management:manage-users, no humifortis.owner attribute"
+        "why": "role realm-management:manage-users, no humifortis.owner attribute",
+        "console_reason": "role:realm-management:manage-users"
       }
     ],
     "totals": {
@@ -61,7 +65,8 @@
         {
           "username": "admin",
           "privileged": true,
-          "why": "realm role admin of the master realm: the Keycloak administrator made at the first start"
+          "why": "realm role admin of the master realm: the Keycloak administrator made at the first start",
+          "console_reason": "role:admin"
         }
       ]
     },

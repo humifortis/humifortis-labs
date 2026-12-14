@@ -14,11 +14,11 @@ const KEYCLOAK = "http://localhost:8088";
 const EMAIL = `tester+${Date.now()}@lab.example`;
 const PASSWORD = "Lab-only-Console-Passw0rd!";
 
-type Person = { username: string; privileged: boolean };
+type Person = { username: string; privileged: boolean; console_reason?: string };
 type Expected = {
   dataset: {
     people: Person[];
-    service_accounts: { client_id: string; privileged: boolean }[];
+    service_accounts: { client_id: string; privileged: boolean; console_reason?: string }[];
     master_realm: { people: Person[] };
     totals_with_master: { identities: number };
   };
@@ -88,13 +88,13 @@ test("the Keycloak discovery lab, from registration to the privileged identities
   await test.step("step 6: every identity of the realm is discovered, privileged as expected", async () => {
     const token = await page.evaluate(() => localStorage.getItem("token"));
     const auth = { Authorization: `Bearer ${token}` };
-    type Identity = { name: string; entity_type: string; privileged: boolean | null; declared_privileged: boolean | null };
+    type Identity = { name: string; entity_type: string; privileged: boolean | null; declared_privileged: boolean | null; privileged_via: string[] | null };
     // a service account may be listed under a prefixed name; the master realm's administrator is matched exactly
     // ("admin" would also end "dave.admin")
     const wanted = [
-      ...expected.dataset.people.map((p) => ({ name: p.username, privileged: p.privileged, exact: false })),
-      ...expected.dataset.service_accounts.map((s) => ({ name: s.client_id, privileged: s.privileged, exact: false })),
-      ...expected.dataset.master_realm.people.map((p) => ({ name: p.username, privileged: p.privileged, exact: true })),
+      ...expected.dataset.people.map((p) => ({ name: p.username, privileged: p.privileged, reason: p.console_reason, exact: false })),
+      ...expected.dataset.service_accounts.map((s) => ({ name: s.client_id, privileged: s.privileged, reason: s.console_reason, exact: false })),
+      ...expected.dataset.master_realm.people.map((p) => ({ name: p.username, privileged: p.privileged, reason: p.console_reason, exact: true })),
     ];
     const found = await poll("the identities in the inventory", async () => {
       await request.post(`${CONSOLE}/api/v1/inventory/refresh`, { headers: auth });
@@ -108,6 +108,8 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     facts.privileged = found.match.filter((m) => Boolean(m.id!.declared_privileged ?? m.id!.privileged)).map((m) => m.w.name);
     for (const { w, id } of found.match) {
       expect(Boolean(id!.declared_privileged ?? id!.privileged), `${w.name} privileged`).toBe(w.privileged);
+      // the reason the guide shows for it, as the console shows it
+      if (w.reason) expect(id!.privileged_via ?? [], `${w.name}: why privileged`).toContain(w.reason);
     }
 
     await page.goto("/kyi/privileged");
