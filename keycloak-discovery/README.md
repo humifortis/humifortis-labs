@@ -86,7 +86,7 @@ Windows (PowerShell):
 ```
 
 `init-env` writes `.env` with random lab-only passwords. `get-connector` downloads the connector release and checks its
-SHA-256; it stops with an error if the checksum does not match.
+SHA-256: it prints `OK` with the SHA-256, or `FAIL` and deletes the jar if the SHA-256 differs.
 
 ## Step 2: Start the lab
 
@@ -187,7 +187,7 @@ docker compose down -v     # also deletes the volumes: Humifortis' database, Red
 | `port is already allocated` | 8080, 8088 or 8025 in use | `docker compose ps`, then the other program | stop the other program |
 | `core` stays `starting` | the database is not ready yet, or too little memory | `docker compose logs core` | wait; give Docker 4 GB |
 | `keycloak` stays `starting` | first start of Keycloak, or too little memory | `docker compose logs keycloak` | wait up to three minutes; give Docker 4 GB |
-| `get-connector` reports a checksum mismatch | an incomplete or altered download | run it again | never use a jar whose checksum differs |
+| `get-connector` reports `FAIL` with two SHA-256 | an incomplete or altered download; the jar was deleted | run it again | if it fails again, do not take the jar from elsewhere |
 | No e-mail in Mailpit | the address was mistyped, or `core` cannot reach Mailpit | `docker compose logs core` | register again |
 | Connector `FAIL` after step 4 | the key is missing or mistyped in `.env`, or Keycloak was not restarted | `docker compose logs keycloak` (lines with `[Humifortis]`) | fix `.env`, then `docker compose up -d keycloak` |
 | `export-now` answers 401 | the Keycloak admin password in `.env` changed after the first start | `docker compose logs keycloak` | `docker compose down -v` and start again |
