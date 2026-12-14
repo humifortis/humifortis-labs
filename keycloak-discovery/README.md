@@ -107,11 +107,11 @@ The connector line reports `FAIL` until step 4: it has no API key yet. To follow
 
 ## Step 3: Create your Humifortis organisation
 
-1. Open http://localhost:8080 and choose **Register**.
+1. Open http://localhost:8080 and choose **Create account**.
 2. Under **Create your organisation**, enter any e-mail address (Mailpit catches every e-mail of the lab), an
-   organisation name and a password, then **Create account**.
-3. Open Mailpit at http://localhost:8025, open the e-mail and its link. Your organisation and its first administrator are
-   created, and you are signed in.
+   organisation name and a password, then **Create account**. The console answers **Check your inbox**.
+3. Open Mailpit at http://localhost:8025, open the e-mail and its link, then choose **Create the organisation**. Your
+   organisation and its first administrator are created, and you are signed in.
 
 ## Step 4: Connect Keycloak
 
@@ -148,8 +148,11 @@ The answer is `HTTP 202` with `"started": true`: the export runs in the backgrou
 
 ## Step 6: Inspect the results
 
-In the Humifortis console, open **Identity inventory**, then **Know your identities** and its **Privileged identities**
-tab.
+In the Humifortis console, open **Know your identities** and its **Privileged identities** tab: each privileged identity
+with the role or group that makes it privileged. **Identity inventory** lists every identity of both realms.
+
+The **Report** tab holds the identity posture report of what was found; **Download PDF** saves it as a PDF. Each report
+has its own ID, printed on every page.
 
 The lab realm holds a known dataset (`samples/expected-results.json`):
 

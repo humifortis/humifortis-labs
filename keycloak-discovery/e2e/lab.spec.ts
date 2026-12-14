@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
 // The Keycloak discovery lab, run as the guide describes: steps 3 to 6 in a browser, against a lab started with
 // `docker compose up -d --wait`. Synthetic data only.
@@ -47,6 +48,9 @@ async function registrationLink(request: APIRequestContext): Promise<string> {
     return String(message.Text ?? "").match(/http:\/\/localhost:8080\/register\/[A-Za-z0-9_-]+/)?.[0];
   });
 }
+
+// what the run found, for the run's summary (written by the steps, read once at the end)
+const facts: Record<string, unknown> = {};
 
 test("the Keycloak discovery lab, from registration to the privileged identities", async ({ page, request }, testInfo) => {
   await test.step("step 3: create the Humifortis organisation", async () => {
@@ -100,6 +104,8 @@ test("the Keycloak discovery lab, from registration to the privileged identities
       return match.every((m) => m.id) ? { match, total: body.total as number } : undefined;
     });
     expect(found.total, "every identity of both realms, and nothing else").toBe(expected.dataset.totals_with_master.identities);
+    facts.identities = found.total;
+    facts.privileged = found.match.filter((m) => Boolean(m.id!.declared_privileged ?? m.id!.privileged)).map((m) => m.w.name);
     for (const { w, id } of found.match) {
       expect(Boolean(id!.declared_privileged ?? id!.privileged), `${w.name} privileged`).toBe(w.privileged);
     }
@@ -117,8 +123,14 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     expect(res.status(), "the report is exported").toBe(200);
     const pdf = await res.body();
     expect(pdf.subarray(0, 5).toString("latin1"), "a PDF document").toBe("%PDF-");
-    mkdirSync(join(__dirname, "results"), { recursive: true });
-    writeFileSync(join(__dirname, "results", "kyi-report.pdf"), pdf);
+    // Humifortis names the report and keeps its fingerprint in its audit trail: the file is the one it issued
+    const sha256 = createHash("sha256").update(pdf).digest("hex");
+    expect(sha256, "the fingerprint Humifortis gave for the report").toBe(res.headers()["x-report-sha256"]);
+    const results = join(__dirname, "results");
+    mkdirSync(results, { recursive: true });
+    writeFileSync(join(results, "kyi-report.pdf"), pdf);
+    Object.assign(facts, { report_id: res.headers()["x-report-id"], sha256, bytes: pdf.length, generated_at: new Date().toISOString() });
+    writeFileSync(join(results, "summary.json"), JSON.stringify(facts, null, 2) + "\n");
     await testInfo.attach("kyi-report.pdf", { body: pdf, contentType: "application/pdf" });
   });
 });

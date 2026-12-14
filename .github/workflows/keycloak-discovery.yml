@@ -54,6 +54,25 @@ jobs:
       - name: "Check every part answers"
         run: ./scripts/verify-lab.sh
 
+      # the run's page shows what the lab found, and which report it produced: its ID (printed on every page of the PDF and
+      # kept with its SHA-256 in Humifortis' audit trail) and the PDF's SHA-256, to check a copy of the artifact against
+      - name: Results on the run's page
+        if: always()
+        run: |
+          f=e2e/results/summary.json
+          if [ ! -f "$f" ]; then echo "No results: the test did not reach the report." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          jq -r '"## Keycloak discovery lab: results",
+            "",
+            "| | |", "|---|---|",
+            "| Identities discovered | \(.identities) |",
+            "| Privileged | \(.privileged | join(", ")) |",
+            "| Report ID | `\(.report_id)` |",
+            "| PDF SHA-256 | `\(.sha256)` |",
+            "| PDF size | \(.bytes) bytes |",
+            "| Produced at | \(.generated_at) |",
+            "",
+            "The PDF is in the artifact `keycloak-discovery-results` below (`results/kyi-report.pdf`). Check a copy with `sha256sum kyi-report.pdf`."' "$f" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color --timestamps > lab-logs.txt || true
