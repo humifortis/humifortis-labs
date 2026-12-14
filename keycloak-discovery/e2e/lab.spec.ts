@@ -13,7 +13,15 @@ const KEYCLOAK = "http://localhost:8088";
 const EMAIL = `tester+${Date.now()}@lab.example`;
 const PASSWORD = "Lab-only-Console-Passw0rd!";
 
-type Expected = { dataset: { people: { username: string; privileged: boolean }[]; service_accounts: { client_id: string; privileged: boolean }[] } };
+type Person = { username: string; privileged: boolean };
+type Expected = {
+  dataset: {
+    people: Person[];
+    service_accounts: { client_id: string; privileged: boolean }[];
+    master_realm: { people: Person[] };
+    totals_with_master: { identities: number };
+  };
+};
 const expected: Expected = JSON.parse(readFileSync(join(LAB, "samples", "expected-results.json"), "utf-8"));
 
 function compose(args: string): void {
@@ -77,18 +85,22 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     const token = await page.evaluate(() => localStorage.getItem("token"));
     const auth = { Authorization: `Bearer ${token}` };
     type Identity = { name: string; entity_type: string; privileged: boolean | null; declared_privileged: boolean | null };
+    // a service account may be listed under a prefixed name; the master realm's administrator is matched exactly
+    // ("admin" would also end "dave.admin")
     const wanted = [
-      ...expected.dataset.people.map((p) => ({ name: p.username, privileged: p.privileged })),
-      ...expected.dataset.service_accounts.map((s) => ({ name: s.client_id, privileged: s.privileged })),
+      ...expected.dataset.people.map((p) => ({ name: p.username, privileged: p.privileged, exact: false })),
+      ...expected.dataset.service_accounts.map((s) => ({ name: s.client_id, privileged: s.privileged, exact: false })),
+      ...expected.dataset.master_realm.people.map((p) => ({ name: p.username, privileged: p.privileged, exact: true })),
     ];
     const found = await poll("the identities in the inventory", async () => {
       await request.post(`${CONSOLE}/api/v1/inventory/refresh`, { headers: auth });
       const body = await (await request.get(`${CONSOLE}/api/v1/inventory/identities?limit=100`, { headers: auth })).json();
       const list: Identity[] = body.identities ?? [];
-      const match = wanted.map((w) => ({ w, id: list.find((i) => i.name === w.name || i.name.endsWith(w.name)) }));
-      return match.every((m) => m.id) ? match : undefined;
+      const match = wanted.map((w) => ({ w, id: list.find((i) => i.name === w.name || (!w.exact && i.name.endsWith(w.name))) }));
+      return match.every((m) => m.id) ? { match, total: body.total as number } : undefined;
     });
-    for (const { w, id } of found) {
+    expect(found.total, "every identity of both realms, and nothing else").toBe(expected.dataset.totals_with_master.identities);
+    for (const { w, id } of found.match) {
       expect(Boolean(id!.declared_privileged ?? id!.privileged), `${w.name} privileged`).toBe(w.privileged);
     }
 

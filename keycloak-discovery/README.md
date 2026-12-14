@@ -161,8 +161,11 @@ The lab realm holds a known dataset (`samples/expected-results.json`):
 | frank.platform | person | yes | group `/platform-admins`, which the realm declares privileged (`hf.privileged.groups`) |
 | billing-sync | service account | no | owner `finance-platform-team` |
 | user-provisioner | service account | yes | role `realm-management:manage-users`, no owner declared |
+| admin (master realm) | person | yes | realm role `admin` of the master realm: the Keycloak administrator made at the first start |
 
-Totals: 6 people (3 privileged), 2 service accounts (1 privileged, with no owner).
+Totals for `lab-corp`: 6 people (3 privileged), 2 service accounts (1 privileged, with no owner).
+
+The connector sends the inventory of every realm of Keycloak, so the master realm's administrator is listed too: 9 identities in all. A realm stays out of the inventory with the realm attribute `hf.inventory=off`.
 
 ## Step 7: Clean up
 
