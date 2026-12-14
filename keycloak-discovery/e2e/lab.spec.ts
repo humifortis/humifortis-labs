@@ -83,7 +83,7 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     ];
     const found = await poll("the identities in the inventory", async () => {
       await request.post(`${CONSOLE}/api/v1/inventory/refresh`, { headers: auth });
-      const body = await (await request.get(`${CONSOLE}/api/v1/inventory/identities?limit=200`, { headers: auth })).json();
+      const body = await (await request.get(`${CONSOLE}/api/v1/inventory/identities?limit=100`, { headers: auth })).json();
       const list: Identity[] = body.identities ?? [];
       const match = wanted.map((w) => ({ w, id: list.find((i) => i.name === w.name || i.name.endsWith(w.name)) }));
       return match.every((m) => m.id) ? match : undefined;
