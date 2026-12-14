@@ -99,7 +99,9 @@ services:
     volumes:
       - ./connector/humifortis-keycloak-connector.jar:/opt/keycloak/providers/humifortis-keycloak-connector.jar:ro
       - ./keycloak/realm-lab-corp.json:/opt/keycloak/data/import/realm-lab-corp.json:ro
-      - keycloak-humifortis:/opt/keycloak/data/humifortis
+      # Keycloak's data folder (its dev database and the connector's node key): a volume on a folder the image owns keeps
+      # Keycloak's user as its owner; `docker compose down -v` resets it
+      - keycloak-data:/opt/keycloak/data
     ports:
       - "127.0.0.1:8088:8088"
     depends_on:
@@ -114,4 +116,4 @@ services:
 volumes:
   pg-data:
   redis-data:
-  keycloak-humifortis:
+  keycloak-data:

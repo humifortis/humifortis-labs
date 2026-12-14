@@ -168,7 +168,7 @@ Totals: 6 people (3 privileged), 2 service accounts (1 privileged, with no owner
 
 ```bash
 docker compose down        # stops and removes the containers; the data stays in Docker volumes
-docker compose down -v     # also deletes the volumes: Humifortis' database, Redis and the connector's key
+docker compose down -v     # also deletes the volumes: Humifortis' database, Redis, and Keycloak's data with the connector's key
 ```
 
 `docker compose down -v` returns the lab to its first state; the next start begins again at step 3.
