@@ -155,7 +155,7 @@ The realm attribute `hf.privileged.groups` declares `platform-admins` a privileg
    ```
 
 4. Run `./scripts/verify-lab.sh` again: every line is `OK`. In Getting started, **Install the Keycloak connector** turns
-   done by itself when the connector first reports.
+   done by itself when the connector first reports, within a minute.
 
 The connector sets up the realm `lab-corp` itself (`HUMIFORTIS_BIND_FLOW=true`): it copies the realm's browser flow into
 `humifortis-browser`, adds the Humifortis step and binds the copy. The original flow is kept.

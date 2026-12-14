@@ -78,6 +78,14 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     writeFileSync(envPath, readFileSync(envPath, "utf-8").replace(/^HUMIFORTIS_API_KEY=.*$/m, `HUMIFORTIS_API_KEY=${key}`));
     compose("up -d --wait keycloak");
     await poll("the connector's health", async () => ((await request.get(`${KEYCLOAK}/realms/lab-corp/humifortis/health`)).ok() ? true : undefined));
+    // the guide: in Getting started, the connector's step turns done by itself within a minute
+    const auth = { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("token"))}` };
+    await poll("the connector's step done", async () => {
+      const setup = await (await request.get(`${CONSOLE}/api/v1/setup`, { headers: auth })).json();
+      return setup.steps?.find((st: { id: string; state: string }) => st.id === "connector_installed")?.state === "done" ? true : undefined;
+    }, 180_000);
+    await page.reload();
+    await expect(page.getByText("Install the Keycloak connector")).toBeVisible();
   });
 
   await test.step("step 5: send the realm's inventory now", async () => {
