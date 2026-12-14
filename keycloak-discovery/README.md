@@ -195,13 +195,16 @@ docker compose down -v     # also deletes the volumes: Humifortis' database, Red
 
 `e2e/` runs steps 3 to 6 in a browser with Playwright, against a lab started as in step 2. The repository's GitHub Actions
 workflow (`.github/workflows/keycloak-discovery.yml`) runs it on a clean runner when started by hand, to check the
-published images and connector together. To run it yourself (Node.js 22):
+published images and connector together. Each run keeps its results as the artifact `keycloak-discovery-results`: the
+test report (open `playwright-report/index.html`) and the Know Your Identities report the lab produced
+(`results/kyi-report.pdf`). To run it yourself (Node.js 22):
 
 ```bash
 cd e2e
 npm ci
 npx playwright install chromium
 npx playwright test
+npx playwright show-report   # the test report; the PDF is in e2e/results/
 ```
 
 ## Limitations

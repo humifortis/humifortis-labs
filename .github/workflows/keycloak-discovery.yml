@@ -58,21 +58,23 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --timestamps > lab-logs.txt || true
 
-      # the logs alone (small, read first), then the browser's trace and report (large)
+      # every run: the test report (open index.html; on failure it holds the browser's trace) and the Know Your Identities report the lab produced, as a PDF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keycloak-discovery-results
+          path: |
+            keycloak-discovery/e2e/playwright-report
+            keycloak-discovery/e2e/results
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # on failure: the logs of every container
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: keycloak-discovery-logs
           path: keycloak-discovery/lab-logs.txt
-          retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: keycloak-discovery-browser
-          path: |
-            keycloak-discovery/e2e/playwright-report
-            keycloak-discovery/e2e/test-results
           retention-days: 14
 
       - name: "Step 7: clean up"

@@ -1,6 +1,6 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The Keycloak discovery lab, run as the guide describes: steps 3 to 6 in a browser, against a lab started with
@@ -48,7 +48,7 @@ async function registrationLink(request: APIRequestContext): Promise<string> {
   });
 }
 
-test("the Keycloak discovery lab, from registration to the privileged identities", async ({ page, request }) => {
+test("the Keycloak discovery lab, from registration to the privileged identities", async ({ page, request }, testInfo) => {
   await test.step("step 3: create the Humifortis organisation", async () => {
     await page.goto("/register");
     await page.locator("#email").fill(EMAIL);
@@ -108,5 +108,17 @@ test("the Keycloak discovery lab, from registration to the privileged identities
     for (const w of wanted.filter((x) => x.privileged)) {
       await expect(page.getByText(w.name, { exact: false }).first()).toBeVisible();
     }
+    await testInfo.attach("privileged-identities.png", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  });
+
+  await test.step("the Know Your Identities report, as a PDF", async () => {
+    const token = await page.evaluate(() => localStorage.getItem("token"));
+    const res = await request.get(`${CONSOLE}/api/v1/inventory/report/export?format=pdf`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(res.status(), "the report is exported").toBe(200);
+    const pdf = await res.body();
+    expect(pdf.subarray(0, 5).toString("latin1"), "a PDF document").toBe("%PDF-");
+    mkdirSync(join(__dirname, "results"), { recursive: true });
+    writeFileSync(join(__dirname, "results", "kyi-report.pdf"), pdf);
+    await testInfo.attach("kyi-report.pdf", { body: pdf, contentType: "application/pdf" });
   });
 });
