@@ -91,7 +91,8 @@ edge's fixed address.
 
 The edge serves Keycloak's admin console under the login host at `/admin/`. `ADMIN_ALLOW` says who may open it:
 
-- `all`: anyone who reaches the edge. Safe only while the edge listens on `127.0.0.1`;
+- `all`: anyone who reaches the edge. Safe only while nobody else can reach it: the edge listens on `127.0.0.1`, and
+  no proxy or tunnel forwards to it;
 - an address or a network, such as `203.0.113.0/24`: your office or your VPN. Set it before you publish the edge.
 
 The administrator is `admin`, with `KEYCLOAK_ADMIN_PASSWORD`. Create named administrators for your team in the

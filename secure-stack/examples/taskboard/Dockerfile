@@ -1,7 +1,8 @@
 # Taskboard's published image (ghcr.io/humifortis/humifortis-labs/secure-stack-taskboard). You never need to build it to run
 # the Secure Stack; this file is how the release workflow builds it, and how you can build your own copy:
 #   docker build -t taskboard examples/taskboard
-FROM maven:3.9.16-eclipse-temurin-21 AS build
+# the jar is the same on every platform: built once, on the builder's own platform
+FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline

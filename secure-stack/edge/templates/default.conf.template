@@ -34,7 +34,7 @@ server {
     listen 8000;
     server_name ${LOGIN_HOST};
 
-    # the administration console: ADMIN_ALLOW ("all" only when the edge is published on 127.0.0.1)
+    # the administration console: ADMIN_ALLOW ("all" only when nothing but this machine reaches the edge)
     location /admin/ {
         allow ${ADMIN_ALLOW};
         deny all;
