@@ -28,7 +28,8 @@ the failing one with `docker compose logs <job>`:
 - `connector`: the connector's download failed, or its SHA-256 does not match `connector/checksums.txt`. A mismatch is
   never used. Check your network or proxy, then start again.
 - `bootstrap`: the Humifortis organisation could not be created. It waits for Humifortis to answer; its log says which
-  step failed.
+  step failed. `password authentication failed for user "humifortis"` means the data is from an earlier stack, made with
+  another `.env` (you ran `init` again, or copied the folder): run `./scripts/reset.sh`, then start again.
 
 **Keycloak stays `starting`.** The first start imports the realm and builds Keycloak's database. Allow two or three
 minutes: Keycloak is healthy once its realm answers, and Taskboard and the reminder bot start after it. `docker compose logs -f keycloak` shows the progress. A line `[Humifortis] humifortis_setup: realm secure-stack`

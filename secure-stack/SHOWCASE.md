@@ -57,6 +57,10 @@ from a browser Humifortis has never seen:
 From then on, MFA is the authenticator app's code, asked only when a login looks risky. The realm's own "Conditional 2FA"
 is off: Humifortis decides when MFA is asked.
 
+Each new authenticator also raises "Risk escalated to HIGH" on its user, with the reason "New authenticator enrolled -
+verify legitimacy": adding an authenticator is how a thief keeps an account. On a new stack, close it once you know the
+login was yours.
+
 ## A. Password attacks
 
 | # | What happens | Run | What Humifortis shows | Keycloak alone |
