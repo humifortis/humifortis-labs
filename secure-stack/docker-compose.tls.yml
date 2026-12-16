@@ -1,0 +1,15 @@
+# TLS at the edge, for a server with your own domain names (SECURITY-AND-PRODUCTION.md):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+# Put your certificate and key in edge/certs/fullchain.pem and edge/certs/privkey.pem, set PUBLIC_SCHEME=https and
+# PUBLIC_PORT_SUFFIX= (empty) in .env, and your three host names in LOGIN_HOST, APP_HOST and CONSOLE_HOST.
+
+services:
+  edge:
+    volumes: !override
+      - ./edge/templates-tls:/etc/nginx/templates:ro
+      - ./edge/certs:/etc/nginx/certs:ro
+    ports: !override
+      - "${EDGE_PUBLISH_HTTP:-80}:8000"
+      - "${EDGE_PUBLISH_HTTPS:-443}:8443"

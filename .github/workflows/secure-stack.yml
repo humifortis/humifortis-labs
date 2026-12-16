@@ -1,0 +1,117 @@
+name: Secure Stack
+
+# Taskboard's image, then the stack as a developer runs it, on a clean runner.
+#
+#   tag secure-stack/v<version>   tests and publishes ghcr.io/humifortis/humifortis-labs/secure-stack-taskboard:<version>,
+#                                 then runs the stack with it
+#   Run workflow (by hand)        runs the stack with the Taskboard version pinned in .env.example
+#
+# The stories that need real public addresses, a real browser or a day of age are not run here (SHOWCASE.md).
+
+on:
+  push:
+    tags: ["secure-stack/v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secure-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  taskboard-image:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#secure-stack/v}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # the image's build runs Taskboard's tests (mvn package): a failing test publishes nothing
+      - name: Taskboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: secure-stack/examples/taskboard
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/humifortis/humifortis-labs/secure-stack-taskboard:${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=https://github.com/humifortis/humifortis-labs
+            org.opencontainers.image.title=Taskboard, the Secure Stack example app
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.licenses=Apache-2.0
+
+  stack:
+    needs: taskboard-image
+    if: always() && (needs.taskboard-image.result == 'success' || needs.taskboard-image.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: secure-stack
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Settings: every secret generated"
+        env:
+          RELEASED: ${{ needs.taskboard-image.outputs.version }}
+        run: |
+          ./scripts/init.sh
+          if [ -n "$RELEASED" ]; then
+            printf '%s' "$RELEASED" | grep -Eq '^[0-9A-Za-z.-]+$' || { echo "not a version: $RELEASED"; exit 1; }
+            sed -i "s/^TASKBOARD_VERSION=.*/TASKBOARD_VERSION=$RELEASED/" .env
+          fi
+
+      - name: Start the stack with Taskboard
+        run: |
+          docker compose --profile taskboard pull --quiet
+          docker compose --profile taskboard up -d --wait --wait-timeout 900
+          docker compose ps -a
+
+      # the bot's first round comes right after Taskboard is healthy
+      - name: Every part answers
+        run: |
+          for i in $(seq 1 30); do docker compose logs reminder-bot | grep -q "reminder(s) sent" && break; sleep 5; done
+          ./scripts/check.sh
+
+      - name: The stories that run on a local stack
+        run: |
+          ./scripts/showcase.sh a1
+          ./scripts/showcase.sh b5
+          ./scripts/showcase.sh d3
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --profile taskboard logs --no-color --timestamps > stack-logs.txt || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: secure-stack-logs
+          path: secure-stack/stack-logs.txt
+          retention-days: 14
+
+      - name: Clean up
+        if: always()
+        run: docker compose --profile taskboard down -v

@@ -1,0 +1,264 @@
+# Humifortis Secure Stack, Keycloak edition: Keycloak with Humifortis already built in.
+#
+#   docker compose up -d                       the stack alone, for your own app
+#   docker compose --profile taskboard up -d   the stack and Taskboard, the example app, with its reminder bot
+#
+# Long-running containers (6): edge, keycloak, core, postgres, redis, mailpit. Taskboard adds 2: taskboard, reminder-bot.
+# One-shot jobs that run at start and exit: geoip, connector, bootstrap.
+#
+# Every image is published and pinned: nothing is built here. Every secret comes from .env (./scripts/init.sh writes it).
+
+name: humifortis-secure-stack
+
+x-urls: &urls
+  LOGIN_URL: ${PUBLIC_SCHEME:?run ./scripts/init.sh first}://${LOGIN_HOST}${PUBLIC_PORT_SUFFIX-}
+  APP_URL: ${PUBLIC_SCHEME}://${APP_HOST}${PUBLIC_PORT_SUFFIX-}
+  CONSOLE_URL: ${PUBLIC_SCHEME}://${CONSOLE_HOST}${PUBLIC_PORT_SUFFIX-}
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.77.0/24
+
+services:
+  # The only entry from outside: your domain names, the user's real address passed to Keycloak (edge/templates).
+  edge:
+    image: nginx:1.31.11-alpine
+    environment:
+      LOGIN_HOST: ${LOGIN_HOST}
+      APP_HOST: ${APP_HOST}
+      CONSOLE_HOST: ${CONSOLE_HOST}
+      PUBLIC_SCHEME: ${PUBLIC_SCHEME}
+      # who may tell the edge the client's address (a proxy or tunnel in front of it), and in which header
+      TRUSTED_UPSTREAM: ${TRUSTED_UPSTREAM:-127.0.0.1/32}
+      REAL_IP_HEADER: ${REAL_IP_HEADER:-X-Forwarded-For}
+      # who may open Keycloak's administration console through the edge: "all" on a stack published on 127.0.0.1 only
+      ADMIN_ALLOW: ${ADMIN_ALLOW:-all}
+    volumes:
+      - ./edge/templates:/etc/nginx/templates:ro
+    ports:
+      - "${EDGE_PUBLISH:-127.0.0.1:8000}:8000"
+    networks:
+      default:
+        # a fixed address: the one proxy Keycloak and Humifortis believe about the client's address
+        ipv4_address: 172.30.77.10
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/edge-health > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_USER: humifortis
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run ./scripts/init.sh first}
+      POSTGRES_DB: humifortis
+      # Keycloak's own database and user, created at the first start (postgres/init-keycloak.sh)
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run ./scripts/init.sh first}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/init-keycloak.sh:/docker-entrypoint-initdb.d/10-keycloak.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U humifortis -d humifortis"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Catches the stack's e-mail (alerts, the console's links) so that nothing leaves your machine. Replace it for production.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8025/api/v1/info > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: the IP geolocation databases (DB-IP Lite, CC BY 4.0), downloaded at the first start, refreshed after 35 days.
+  geoip:
+    image: alpine:3.24
+    entrypoint: ["/bin/sh", "/geoip-init.sh"]
+    volumes:
+      - geoip:/geoip
+      - ./geoip/geoip-init.sh:/geoip-init.sh:ro
+
+  core:
+    image: ghcr.io/humifortis/humifortis-labs/humifortis-server:${HUMIFORTIS_VERSION:?set HUMIFORTIS_VERSION in .env}
+    environment:
+      PORT: "8080"
+      ENV: development
+      HUMIFORTIS_MODE: standalone
+      MULTI_TENANT: "false"
+      DATABASE_URL: postgres://humifortis:${DB_PASSWORD}@postgres:5432/humifortis?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?run ./scripts/init.sh first}
+      HF_SECRETS_KEY: ${SECRETS_KEY:?run ./scripts/init.sh first}
+      AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:?run ./scripts/init.sh first}
+      FRONTEND_DIR: /app/frontend/dist
+      LOG_LEVEL: info
+      # the console is served by the edge under your console host
+      HF_PUBLIC_URL: ${PUBLIC_SCHEME}://${CONSOLE_HOST}${PUBLIC_PORT_SUFFIX-}
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_SCHEME}://${CONSOLE_HOST}${PUBLIC_PORT_SUFFIX-}
+      TRUSTED_PROXIES: 172.30.77.10
+      HF_PLATFORM_SMTP_HOST: mailpit
+      HF_PLATFORM_SMTP_PORT: "1025"
+      HF_PLATFORM_SMTP_FROM: no-reply@secure-stack.localhost
+      # countries, networks and providers of each login: a missing database stops Core instead of silently judging less
+      GEOIP_CITY_DB: /opt/geoip/city.mmdb
+      GEOIP_ASN_DB: /opt/geoip/asn.mmdb
+      GEOIP_REQUIRED: "true"
+    volumes:
+      - geoip:/opt/geoip:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+      geoip: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  # One-shot, first start only: the Humifortis organisation, its first administrator and the connector's key (bootstrap/).
+  bootstrap:
+    image: postgres:17.7-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: humifortis
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: humifortis
+      ORG_NAME: ${ORG_NAME:-Secure Stack}
+      ADMIN_EMAIL: ${HUMIFORTIS_ADMIN_EMAIL:?run ./scripts/init.sh first}
+      ADMIN_PASSWORD: ${HUMIFORTIS_ADMIN_PASSWORD:?run ./scripts/init.sh first}
+      CONNECTOR_API_KEY: ${HUMIFORTIS_API_KEY:?run ./scripts/init.sh first}
+    volumes:
+      - ./bootstrap/bootstrap.sh:/bootstrap.sh:ro
+    entrypoint: ["/bin/sh", "/bootstrap.sh"]
+    depends_on:
+      core: { condition: service_healthy }
+
+  # One-shot: the Humifortis connector release named in connector/checksums.txt, checked against its SHA-256.
+  connector:
+    image: alpine:3.24
+    entrypoint: ["/bin/sh", "/fetch.sh"]
+    volumes:
+      - ./connector/fetch.sh:/fetch.sh:ro
+      - ./connector/checksums.txt:/checksums.txt:ro
+      - connector-jar:/providers
+      # made writable by Keycloak here, since Keycloak does not run as root
+      - keycloak-connector:/node-key
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: ["start", "--import-realm"]
+    environment:
+      <<: *urls
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run ./scripts/init.sh first}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      # behind the edge: the browser's address of Keycloak, plain HTTP inside the stack, forwarded headers from the edge only
+      KC_HOSTNAME: ${PUBLIC_SCHEME}://${LOGIN_HOST}${PUBLIC_PORT_SUFFIX-}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+      KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: 172.30.77.10
+      KC_HEALTH_ENABLED: "true"
+      # read by the realm file (keycloak/realm-secure-stack.json)
+      DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:?run ./scripts/init.sh first}
+      TASKBOARD_CLIENT_SECRET: ${TASKBOARD_CLIENT_SECRET:?run ./scripts/init.sh first}
+      BOT_CLIENT_SECRET: ${BOT_CLIENT_SECRET:?run ./scripts/init.sh first}
+      EXPORT_CLIENT_SECRET: ${EXPORT_CLIENT_SECRET:?run ./scripts/init.sh first}
+      # the connector: Humifortis on the stack's private network
+      HUMIFORTIS_API_URL: http://core:8080/api/v1
+      HUMIFORTIS_API_KEY: ${HUMIFORTIS_API_KEY}
+      HUMIFORTIS_ALLOW_INSECURE_HTTP: "true"
+      # signs the e-mail codes the connector sends (a first login with no authenticator app yet, on a risky device)
+      HUMIFORTIS_OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?run ./scripts/init.sh first}
+      HUMIFORTIS_REALMS: ${KEYCLOAK_REALM:-secure-stack}
+      HUMIFORTIS_BIND_FLOW: "true"
+      HUMIFORTIS_INVENTORY: "on"
+      HUMIFORTIS_INVENTORY_INTERVAL: 1h
+      HUMIFORTIS_INVENTORY_INITIAL_DELAY: 1m
+    volumes:
+      - connector-jar:/opt/keycloak/providers:ro
+      - ./keycloak/realm-secure-stack.json:/opt/keycloak/data/import/realm-secure-stack.json:ro
+      # Taskboard's login pages, set on the taskboard client only (keycloak/themes/taskboard): your app's look goes here too
+      - ./keycloak/themes/taskboard:/opt/keycloak/themes/taskboard:ro
+      # the connector's node key: kept across restarts, so Keycloak stays the same connector instance
+      - keycloak-connector:/opt/keycloak/data/humifortis
+    depends_on:
+      postgres: { condition: service_healthy }
+      bootstrap: { condition: service_completed_successfully }
+      connector: { condition: service_completed_successfully }
+      edge: { condition: service_healthy }
+    healthcheck:
+      # ready once the realm is served: Keycloak reports UP while it is still importing the realm at the first start
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/${KEYCLOAK_REALM:-secure-stack}/.well-known/openid-configuration HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '^HTTP/1.[01] 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 90s
+
+  # Taskboard, the example app (examples/taskboard): a published image, nothing to build. --profile taskboard starts it.
+  taskboard:
+    profiles: ["taskboard"]
+    image: ghcr.io/humifortis/humifortis-labs/secure-stack-taskboard:${TASKBOARD_VERSION:?set TASKBOARD_VERSION in .env}
+    environment:
+      APP_URL: ${PUBLIC_SCHEME}://${APP_HOST}${PUBLIC_PORT_SUFFIX-}
+      KEYCLOAK_PUBLIC_URL: ${PUBLIC_SCHEME}://${LOGIN_HOST}${PUBLIC_PORT_SUFFIX-}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-secure-stack}
+      TASKBOARD_CLIENT_ID: taskboard
+      TASKBOARD_CLIENT_SECRET: ${TASKBOARD_CLIENT_SECRET}
+    depends_on:
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # The reminder bot (examples/reminder-bot): a machine that logs in with its client ID and secret and calls Taskboard's API.
+  reminder-bot:
+    profiles: ["taskboard"]
+    image: curlimages/curl:8.24.0
+    entrypoint: ["/bin/sh", "/bot.sh"]
+    environment:
+      TOKEN_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM:-secure-stack}/protocol/openid-connect/token
+      API_URL: http://taskboard:8080/api
+      BOT_CLIENT_ID: reminder-bot
+      BOT_CLIENT_SECRET: ${BOT_CLIENT_SECRET}
+      EVERY_SECONDS: "300"
+    volumes:
+      - ./examples/reminder-bot/bot.sh:/bot.sh:ro
+    depends_on:
+      taskboard: { condition: service_healthy }
+
+volumes:
+  pg-data:
+  redis-data:
+  geoip:
+  connector-jar:
+  keycloak-connector:

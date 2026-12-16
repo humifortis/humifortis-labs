@@ -1,0 +1,46 @@
+/* Taskboard's look on Keycloak's login pages: the same font, colours, borders and corners as Taskboard's own pages. */
+:root {
+  --tb-ink: #1f2328;
+  --tb-muted: #656d76;
+  --tb-line: #d0d7de;
+  --tb-page: #f6f8fa;
+  --tb-accent: #1f2328;
+  --pf-v5-global--FontFamily--text: system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: system-ui, sans-serif;
+  --pf-v5-global--primary-color--100: var(--tb-accent);
+  --pf-v5-global--primary-color--200: #000;
+  --pf-v5-global--link--Color: #0969da;
+  --pf-v5-global--link--Color--hover: #0550ae;
+}
+
+/* the page: Taskboard's plain background, no Keycloak artwork */
+.login-pf body, body.pf-v5-c-login, .pf-v5-c-login {
+  background: var(--tb-page) none !important;
+  color: var(--tb-ink);
+  font-family: system-ui, sans-serif;
+}
+
+/* the title: Taskboard's header, dark on light */
+#kc-header-wrapper {
+  color: var(--tb-ink) !important;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* the card: Taskboard's sections */
+.pf-v5-c-login__main {
+  background: #fff;
+  border: 1px solid var(--tb-line);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.pf-v5-c-login__main-header { border-top: 0; }
+.pf-v5-c-login__main-header .pf-v5-c-title { font-size: 18px; font-weight: 600; }
+
+/* fields and buttons */
+.pf-v5-c-form-control { border-radius: 6px; }
+.pf-v5-c-button { border-radius: 6px; font-weight: 600; }
+.pf-v5-c-button.pf-m-primary { background: var(--tb-accent); }
+.pf-v5-c-button.pf-m-primary:hover { background: #000; }

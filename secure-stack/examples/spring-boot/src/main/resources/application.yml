@@ -1,0 +1,20 @@
+# Your app and Secure Stack's Keycloak. Replace my-app with your client's ID; keep the secret in the environment.
+spring:
+  security:
+    oauth2:
+      # pages: users log in through Keycloak's login page (authorization code, PKCE)
+      client:
+        registration:
+          keycloak:
+            client-id: my-app
+            client-secret: ${MY_APP_CLIENT_SECRET}
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # the realm's address, as your users' browsers see it: it is the tokens' issuer
+            issuer-uri: ${KEYCLOAK_ISSUER:http://login.localhost:8000/realms/secure-stack}
+      # API: every call carries a Keycloak access token; it must be signed by the realm, unexpired and meant for my-app
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://login.localhost:8000/realms/secure-stack}
+          audiences: my-app

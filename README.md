@@ -6,6 +6,7 @@ published connector, synthetic test data, and a guide you can follow step by ste
 | Lab | What you do |
 |---|---|
 | [Keycloak discovery](keycloak-discovery/) | Connect a Keycloak realm to Humifortis and see every identity, the privileged ones, and those without an owner |
+| [Secure Stack](secure-stack/) | Run Keycloak with Humifortis built in, log your app's users in through it, and see their accounts protected against attacks |
 
 ## Before you start
 

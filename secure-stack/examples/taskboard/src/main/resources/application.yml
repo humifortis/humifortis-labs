@@ -1,0 +1,21 @@
+# Every value comes from the environment (docker-compose.yml): Taskboard holds no secret and no address of its own.
+taskboard:
+  # the app's own address, as the browser sees it
+  app-url: ${APP_URL:http://app.localhost:8000}
+  keycloak:
+    # Keycloak as the browser sees it (the login page, the token's issuer) ...
+    public-url: ${KEYCLOAK_PUBLIC_URL:http://login.localhost:8000}
+    # ... and as Taskboard's server reaches it, on the stack's private network
+    internal-url: ${KEYCLOAK_INTERNAL_URL:http://keycloak:8080}
+    realm: ${KEYCLOAK_REALM:secure-stack}
+    client-id: ${TASKBOARD_CLIENT_ID:taskboard}
+    client-secret: ${TASKBOARD_CLIENT_SECRET:}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

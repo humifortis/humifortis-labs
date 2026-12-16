@@ -1,0 +1,6 @@
+.env
+edge/certs/
+examples/taskboard/target/
+examples/node/node_modules/
+# the template is part of the stack (the repository ignores .env* everywhere else)
+!.env.example

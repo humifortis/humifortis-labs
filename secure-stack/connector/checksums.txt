@@ -1,0 +1,3 @@
+# The connector release the Secure Stack is pinned to: its download address, then its SHA-256 and file name.
+# url: https://github.com/humifortis/humifortis-labs/releases/download/keycloak-connector/v1.1.1/humifortis-keycloak-connector.jar
+d26ce8343e736bf5b3c303997e71f70c1b5079b2c68763a858aa22846853f13e  humifortis-keycloak-connector.jar
